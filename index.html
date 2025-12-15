@@ -129,8 +129,12 @@
             <h3 class="text-xl font-bold uppercase tracking-wider mb-2">Your Workout of the Day:</h3>
             
             <div class="p-4 border border-white rounded-lg" id="wod-summary-container">
+                <p class="text-sm uppercase text-gray-400 mb-1">Purpose</p>
+                <p class="text-lg font-bold mb-3 text-emerald-400" id="wod-purpose-display">Placeholder</p>
+                
                 <p class="text-sm uppercase text-gray-400 mb-1">Format</p>
                 <p class="text-3xl font-brand font-bold" id="wod-format-display">AMRAP</p>
+                
                 <p class="text-sm uppercase text-gray-400 mt-3 mb-1">Time Goal / Structure</p>
                 <p class="text-lg font-bold" id="wod-goal-display">20 Minute Time Cap</p>
             </div>
@@ -255,12 +259,39 @@
         
         const WOD_FORMATS = ["AMRAP", "EMOM", "FOR TIME", "CHIPPER", "TABATA", "LADDER 10-1", "LADDER 20-2", "INTERVAL_30_30", "INTERVAL_60_30", "INTERVAL_90_30"];
         
-        // --- SIMPLIFIED SCALING NOTES ---
-        // For rep-based workouts (AMRAP, FOR TIME, CHIPPER, LADDER)
-        const SCALING_NOTE_REP_ROUND = `SCALING: If you are approaching the time cap, reduce the number of reps or choose an easier variation of the movement to keep moving.`;
+        // --- WOD PURPOSE MAPPING ---
+        const WOD_PURPOSE_MAP = {
+            "AMRAP": "High-Volume Full-Body Stamina. Test your sustained intensity.",
+            "FOR TIME": "Structured Strength-Endurance. Aim for consistent round times.",
+            "CHIPPER": "Mental Toughness & Grinding Capacity. Break large sets early.",
+            "LADDER 10-1": "Low-Volume Power Endurance. Max effort, minimal rest.",
+            "LADDER 20-2": "High-Volume Unilateral Stamina. Manage fatigue through large rep drops.",
+            "EMOM": "Consistency & Pacing Drill. Maximize efficiency to earn rest.",
+            "TABATA": "Anaerobic Power & Conditioning. Maintain max effort output.",
+            "INTERVAL_30_30": "High-Intensity Interval Training (HIIT). Equal work/rest ratio.",
+            "INTERVAL_60_30": "Aerobic Power Intervals. Test your sustained output under fatigue.",
+            "INTERVAL_90_30": "Long Duration Sustained Power. Focus on internal pacing cues.",
+        };
         
-        // For timed workouts (EMOM, a slightly more prescriptive rule is needed)
-        const SCALING_NOTE_EMOM = `SCALING: If you cannot complete the work in 45 seconds, immediately reduce the reps or switch to an easier movement variation to ensure you earn rest time.`;
+        // --- CONCISE COACHING NOTES FOR CLIPBOARD COPY (Removed prefixes for cleaner HTML presentation) ---
+        const SCALING_NOTE_REP_ROUND_CONCISE = "Reduce reps/choose easier variation to maintain movement quality if pace drops off.";
+        const SCALING_NOTE_EMOM_CONCISE = "If work takes >45s, immediately reduce reps/scale movement to ensure rest time is earned.";
+        const SCALING_NOTE_INTERVAL_CONCISE = "Use lower-impact variation to maintain intensity for the full work period.";
+        const UNILATERAL_NOTE_EMOM = "*UNI: Alt sides/legs during the minute.";
+        const UNILATERAL_NOTE_REP_ROUND = "*UNI: Total reps listed. Alt sides/legs.";
+        const UNILATERAL_NOTE_INTERVAL = "*UNI: Alt sides/legs during work period.";
+
+        // --- CONCISE PACING NOTES (Removed prefixes for cleaner HTML presentation) ---
+        const PACING_NOTE = {};
+        PACING_NOTE.AMRAP = "Find a sustainable pace for the full duration. Avoid burning out in the first 5 mins.";
+        PACING_NOTE.FORTIME = "Aim for quick, consistent rounds. Break movements early to avoid hitting a wall.";
+        PACING_NOTE.CHIPPER = "Break large numbers into small sets (5-10 reps) early. Prioritize form over speed.";
+        PACING_NOTE.LADDER = "Treat high-rep rounds (start) like a FOR TIME piece. The decrease in volume offers a psychological win later.";
+        PACING_NOTE.EMOM = "Complete work in 35-45s max to earn rest. Consistency is key.";
+        PACING_NOTE.TABATA = "Maximal effort. Maintain intensity and minimize rep drop-off across the 8 rounds.";
+        PACING_NOTE.INTERVAL_30_30 = "Push hard for 30s. Use the 30s rest for full recovery to maintain quality across all blocks.";
+        PACING_NOTE.INTERVAL_60_30 = "1:2 rest/work ratio is challenging. Break the movement up intelligently to avoid burning out early.";
+        PACING_NOTE.INTERVAL_90_30 = "High-demand work. Find a steady, sustainable pace that ensures good form for the full 90 seconds.";
 
 
         /**
@@ -429,7 +460,7 @@
                 // Select 'count' unique bilateral moves
                 for (let i = pool.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
-                    [pool[i], pool[j]] = [pool[i], pool[j]];
+                    [pool[i], pool[j]] = [pool[j], pool[i]]; 
                 }
                 selectedMoves = pool.slice(0, count);
             }
@@ -456,6 +487,7 @@
             const resultDiv = document.getElementById('wod-result');
             const formDiv = document.getElementById('wod-input-form');
             const formatDisplay = document.getElementById('wod-format-display');
+            const purposeDisplay = document.getElementById('wod-purpose-display'); // New element
             const goalDisplay = document.getElementById('wod-goal-display');
             const instructionsDiv = document.getElementById('wod-instructions');
 
@@ -465,14 +497,21 @@
                 const nonSpecializedFormats = WOD_FORMATS.filter(f => !f.startsWith("LADDER") && !f.startsWith("INTERVAL") && f !== "TABATA");
                 format = randItem(nonSpecializedFormats);
             }
+            
+            // --- Determine Purpose ---
+            const baseFormatKey = format.replace("LADDER 10-1", "LADDER 10-1").replace("LADDER 20-2", "LADDER 20-2");
+            let purposeText = WOD_PURPOSE_MAP[baseFormatKey] || "General conditioning workout.";
+
 
             // --- Generate WOD based on format ---
             let goalText = '';
             let instructionsHtml = '';
-            let instructionsText = ''; // For clipboard copy
+            let instructionsText = ''; // For clipboard copy (CONCISE)
             let movements;
-            needsUnilateralNote = false; 
+            let needsUnilateralNote = false; 
             let timeCap;
+            let pacingNoteConcise = '';
+            let scalingNoteConcise = '';
 
             try {
                 switch (format) {
@@ -492,8 +531,18 @@
                             movements = getLadderMovements(equipment, targetCount, isHighVolumeUnilateral);
                             timeCap = format === "LADDER 10-1" ? randItem([12, 15]) : randItem([18, 22]);
                         } else {
+                            // AMRAP/FOR TIME/CHIPPER
+                            timeCap = randItem([12, 15, 18, 20]);
                             movements = getMovements(equipment, randInt(2, format === "FOR TIME" ? 5 : 4), false);
                         }
+
+                        // Determine Pacing Note and Scaling Note (now without internal prefixes)
+                        if (format === "AMRAP") pacingNoteConcise = PACING_NOTE.AMRAP;
+                        else if (format === "FOR TIME") pacingNoteConcise = PACING_NOTE.FORTIME;
+                        else if (format === "CHIPPER") pacingNoteConcise = PACING_NOTE.CHIPPER;
+                        else if (format.startsWith("LADDER")) pacingNoteConcise = PACING_NOTE.LADDER;
+
+                        scalingNoteConcise = SCALING_NOTE_REP_ROUND_CONCISE;
 
                         // Process movements for rep counts
                         const processedMovesRepBased = movements.map((m, i) => {
@@ -524,89 +573,71 @@
                             // For text copy: remove HTML asterisk and put note at the bottom
                             const textName = name.replace(GREEN_ASTERISK, ''); 
 
-                            return { name, finalReps, textName };
+                            return { movement: m, name, finalReps, textName };
                         });
                         
                         let instructionsHtmlBody = processedMovesRepBased.map(m => {
                             return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${m.finalReps} x ${m.name}</div>`;
                         }).join('\n');
                         
-                        let instructionsTextBody = processedMovesRepBased.map(m => {
-                            // Use *[TOTAL REPS]* x *[MOVEMENT NAME]*
-                            if (isUnilateral(movements.find(move => move.name.includes(m.textName.trim())))) {
-                                needsUnilateralNote = true; // Set flag based on the original movement
-                                return `* ${m.finalReps} x ${m.textName} (Note: This is total reps, alternate sides.)`;
+                        // --- START CONCISE TEXT ASSEMBLY (Rep-Based) ---
+                        
+                        // 1. Create the Movement List for copy
+                        instructionsText = processedMovesRepBased.map(m => {
+                            // Determine if unilateral flag is needed globally
+                            if (isUnilateral(m.movement)) {
+                                needsUnilateralNote = true; 
                             }
-                            return `* ${m.finalReps} x ${m.textName}`;
+                            return `${m.finalReps} ${m.textName}`;
                         }).join('\n');
 
+                        // 2. Determine the Header Line for copy
+                        let headerLine;
+                        let secondaryInstruction = '';
 
                         if (format === "AMRAP") {
-                            const amrapTime = randItem([15, 18, 20]);
-                            timeCap = `${amrapTime} Minutes`;
-                            goalText = `AMRAP (As Many Rounds As Possible) - Time Cap: ${timeCap}`;
+                            const amrapTime = timeCap;
+                            goalText = `AMRAP (As Many Rounds As Possible) - Time Cap: ${amrapTime} Minutes`;
+                            headerLine = `AMRAP ${amrapTime} Min`;
+                            secondaryInstruction = `Perform the following circuit, cycling through the movements in order until the time cap is reached.`;
                             
+                            // UI specific instructions
                             instructionsHtml = instructionsHtmlBody;
                             instructionsHtml += `
-                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: This is an endurance challenge. Choose a pace you can maintain for the full duration. Avoid burning out in the first 5 minutes.</p>
-                                <p class="mt-2 text-sm text-gray-400">Perform the sequence above. Focus on movement quality while maintaining high intensity.</p>
-                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
+                                <p class="mt-2 text-sm text-gray-400">${secondaryInstruction} Focus on movement quality while maintaining high intensity.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
                             `;
-                            
-                            instructionsText = `
-WOD INSTRUCTIONS:
-Perform the following movements in order. Complete As Many Rounds As Possible (AMRAP) in ${amrapTime} minutes.
 
-${instructionsTextBody}
-
-- PACING: This is an endurance challenge. Choose a pace you can maintain for the full duration. Avoid burning out in the first 5 minutes.
-- ${SCALING_NOTE_REP_ROUND}
-                            `.trim();
-                            
                         } else if (format === "FOR TIME") {
                             const numRounds = randItem([4, 5, 6]);
-                            timeCap = randItem([12, 15, 18]); 
                             goalText = `FOR TIME: ${numRounds} Rounds (Time Cap: ${timeCap} Minutes)`;
+                            headerLine = `FT ${numRounds} Rds | TC ${timeCap} Min`;
+                            secondaryInstruction = `Complete ${numRounds} Rounds of the sequence below. Record your total time.`;
 
+                            // UI specific instructions
                             instructionsHtml = `
                                 <p class="font-bold text-xl mb-3">Complete ${numRounds} Rounds of:</p>
                                 <div class="space-y-2">${instructionsHtmlBody}</div>
-                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: Aim for consistent, quick rounds. Break the movements into 2-3 manageable sets early on to avoid hitting a wall in the middle rounds.</p>
-                                <p class="mt-2 text-sm text-gray-400">Record your total time to completion. Break reps as needed. Maintain structural integrity.</p>
-                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
+                                <p class="mt-2 text-sm text-gray-400">${secondaryInstruction} Break reps as needed. Maintain structural integrity.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
                             `;
                             
-                            instructionsText = `
-WOD INSTRUCTIONS:
-Complete ${numRounds} Rounds For Time (Time Cap: ${timeCap} Minutes).
-
-${instructionsTextBody}
-
-- PACING: Aim for consistent, quick rounds. Break the movements into 2-3 manageable sets early on.
-- ${SCALING_NOTE_REP_ROUND}
-                            `.trim();
-
                         } else if (format === "CHIPPER") {
-                            timeCap = randItem([20, 25, 30]);
                             goalText = `CHIPPER: For Time (Time Cap: ${timeCap} Minutes)`; 
+                            headerLine = `CHIPPER | TC ${timeCap} Min`;
+                            secondaryInstruction = `Complete all movements in the order listed. Reps must be completed before moving to the next exercise.`;
 
+                            // UI specific instructions
                             instructionsHtml = `
-                                <p class="font-bold text-xl mb-3">Complete all movements in the order listed. Reps must be completed before moving to the next exercise:</p>
+                                <p class="font-bold text-xl mb-3">Complete all movements in the order listed:</p>
                                 <div class="space-y-2">${instructionsHtmlBody}</div>
-                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: This is a high-volume strength endurance workout. Visualize the total volume and break large numbers into 5-10 rep sets from the start. Prioritize good form over speed.</p>
-                                <p class="mt-2 text-sm text-red-400 font-bold">Time Cap: ${timeCap} Minutes. If you hit the cap, record your total reps completed.</p>
-                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
+                                <p class="mt-2 text-sm text-gray-400">${secondaryInstruction} If you hit the cap, record your total reps completed.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
                             `;
                             
-                            instructionsText = `
-WOD INSTRUCTIONS:
-Complete all movements in the order listed, For Time (Chipper). Time Cap: ${timeCap} Minutes.
-
-${instructionsTextBody}
-
-- PACING: This is a high-volume workout. Break large numbers into small, manageable sets from the start (e.g., 5-10 reps per set).
-- ${SCALING_NOTE_REP_ROUND}
-                            `.trim();
                         } else { // LADDERS
                             const repInterval = format === "LADDER 10-1" ? 1 : 2;
                             const ladderStart = format === "LADDER 10-1" ? 10 : 20;
@@ -616,11 +647,27 @@ ${instructionsTextBody}
                                 roundIndex: i + 1
                             })); 
                             
+                            goalText = `FOR TIME: Descending Ladder ${ladderStart}-${repInterval} (Time Cap: ${timeCap} Minutes)`;
+                            headerLine = `LADDER ${ladderStart}-${repInterval} | TC ${timeCap} Min`;
+                            secondaryInstruction = `Complete the following rounds in order, descending from ${ladderStart} to ${repInterval}.`;
+
+                            // 1. Re-format instructionsText for the ladder (needs to show rounds/reps)
+                            instructionsText = roundsArray.map(round => {
+                                const repCount = round.repCount;
+                                const movesTextList = processedMovesRepBased.map(m => {
+                                    if (isUnilateral(m.movement)) {
+                                        needsUnilateralNote = true;
+                                    }
+                                    return m.textName;
+                                }).join(' / ');
+                                return `R${round.roundIndex} (${repCount} reps): ${movesTextList}`;
+                            }).join('\n');
+
+
+                            // 2. UI specific instructions
                             let roundsHtml = roundsArray.map(round => {
                                 const repCount = round.repCount;
                                 const roundIndex = round.roundIndex;
-                                
-                                // Use the standard look for the movement line: bg-gray-900, font-mono, text-lg
                                 const movesList = processedMovesRepBased.map(m => {
                                     return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${repCount} x ${m.name}</div>`;
                                 }).join('');
@@ -634,53 +681,42 @@ ${instructionsTextBody}
                                     </div>
                                 `;
                             }).join('');
-
-                            goalText = `FOR TIME: Descending Ladder ${ladderStart}-${repInterval} (Time Cap: ${timeCap} Minutes)`;
-
+                            
                             instructionsHtml = `
-                                <p class="font-bold text-xl mb-3">Complete the following rounds in order, descending from ${ladderStart} to ${repInterval}. You must complete all movements in a round before decreasing reps for the next round:</p>
+                                <p class="font-bold text-xl mb-3">${secondaryInstruction} You must complete all movements in a round before decreasing reps for the next round:</p>
                                 <div class="space-y-3">${roundsHtml}</div>
-                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: The initial rounds are the highest volume. Treat them like a FOR TIME workout, breaking reps early. The end rounds offer a psychological win as the volume rapidly decreases.</p>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
                                 <p class="mt-2 text-sm text-gray-400">Record your total time to completion. If you hit the cap, record the round/reps completed.</p>
-                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
                             `;
-                            
-                            let ladderTextRounds = roundsArray.map(round => {
-                                const repCount = round.repCount;
-                                const roundIndex = round.roundIndex;
-                                const movesTextList = processedMovesRepBased.map(m => {
-                                    return `    * ${repCount} x ${m.textName}`;
-                                }).join('\n');
-                                return `ROUND ${roundIndex} (REPS: ${repCount}):\n${movesTextList}`;
-                            }).join('\n\n');
-                            
-                            instructionsText = `
-WOD INSTRUCTIONS:
-Complete the Descending Ladder ${ladderStart}-${repInterval} For Time (Time Cap: ${timeCap} Minutes).
-
-Complete the following rounds in order:
-
-${ladderTextRounds}
-
-- PACING: Treat initial, high-rep rounds like a FOR TIME workout, breaking reps early.
-- ${SCALING_NOTE_REP_ROUND}
-                            `.trim();
                         }
                         
-                        // Add mandatory unilateral instruction if needed for HTML
+                        // 3. Final Assembly for CONCISE Copy
+                        currentWODText = `WOD | ${headerLine}
+PURPOSE: ${purposeText}
+
+${secondaryInstruction}
+
+${instructionsText}
+
+--- COACHING NOTES ---
+PACING: ${pacingNoteConcise}
+SCALING: ${scalingNoteConcise}`;
                         if (needsUnilateralNote) {
+                            currentWODText += `\n${UNILATERAL_NOTE_REP_ROUND}`;
+                            // Add mandatory unilateral instruction if needed for HTML
                             instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, the reps listed are the TOTAL count (e.g., 20 reps = 10 per side/leg). Alternate sides as needed.</p>`;
                         }
-                        // Add mandatory unilateral instruction if needed for TEXT
-                        if (instructionsText.includes('(Note: This is total reps, alternate sides.)')) {
-                             instructionsText += `\n\n*UNILATERAL KEY: For movements where a total rep count is listed, please alternate sides (e.g., 20 reps = 10 per side/leg).*`;
-                        }
+
                         break;
 
                     case "EMOM":
                         movements = getMovements(equipment, randInt(2, 4), false);
                         timeCap = randItem([16, 20, 24]);
                         goalText = `${timeCap} Minute EMOM (Every Minute On the Minute) - Time Cap: ${timeCap} Minutes`;
+
+                        pacingNoteConcise = PACING_NOTE.EMOM;
+                        scalingNoteConcise = SCALING_NOTE_EMOM_CONCISE;
 
                         const processedMovesEmom = movements.map((m, i) => {
                             let finalReps;
@@ -701,36 +737,46 @@ ${ladderTextRounds}
                             const minute = (i % movements.length) + 1;
                             const minuteType = (movements.length > 1) ? `Minute ${minute}` : 'Every Minute';
                             
-                            return { name, finalReps, minuteType, textName };
+                            return { movement: m, name, finalReps, minuteType, textName };
                         });
 
+                        // 1. Create the Movement List for copy
+                        instructionsText = processedMovesEmom.map(m => {
+                            const minuteLabel = m.minuteType.replace('Minute ', 'M');
+                            // Unilateral check for copy text
+                            if (isUnilateral(m.movement)) needsUnilateralNote = true;
+                            return `${minuteLabel}: ${m.finalReps} ${m.textName}`;
+                        }).join('\n');
+                        
+                        // 2. Final Assembly for CONCISE Copy
+                        const secondaryInstructionEMOM = `Perform the work in the minute. Rest for the remainder of the minute. Repeat for ${timeCap} minutes.`;
+                        currentWODText = `WOD | EMOM ${timeCap} Min
+PURPOSE: ${purposeText}
 
+${secondaryInstructionEMOM}
+
+${instructionsText}
+
+--- COACHING NOTES ---
+PACING: ${pacingNoteConcise}
+SCALING: ${scalingNoteConcise}`;
+                        if (needsUnilateralNote) {
+                            currentWODText += `\n${UNILATERAL_NOTE_EMOM}`;
+                        }
+
+
+                        // 3. UI specific instructions
                         instructionsHtml = processedMovesEmom.map(m => {
                             return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${m.minuteType}: ${m.finalReps} x ${m.name}</div>`;
                         }).join('');
                         instructionsHtml += `
-                            <p class="mt-4 text-sm text-yellow-400 font-bold">CRITICAL PACE NOTE: The goal is to complete the reps in 35-45 seconds, leaving time to recover before the next minute starts. If you cannot maintain this, scale the reps down.</p>
-                            <p class="mt-2 text-sm text-gray-400">Perform the designated movement in the minute. Rest for the remainder of the minute before the next task begins. Repeat pattern for ${timeCap} minutes.</p>
-                            <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_EMOM}</p>
+                            <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
+                            <p class="mt-2 text-sm text-gray-400">${secondaryInstructionEMOM}</p>
+                            <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
                         `;
-                        
-                        let emomTextBody = processedMovesEmom.map(m => {
-                            return `${m.minuteType}: ${m.finalReps} x ${m.textName}`;
-                        }).join('\n');
-                        
-                        instructionsText = `
-WOD INSTRUCTIONS:
-${timeCap} Minute EMOM (Every Minute On the Minute).
-
-${emomTextBody}
-
-- CRITICAL PACE NOTE: Complete the reps in 35-45 seconds, leaving time to recover before the next minute.
-- ${SCALING_NOTE_EMOM}
-                        `.trim();
 
                         if (needsUnilateralNote) {
-                            instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, the reps listed are the TOTAL count (e.g., 20 reps = 10 per side/leg). Alternate sides as needed.</p>`;
-                            instructionsText += `\n\n*UNILATERAL KEY: Alternate sides/legs for unilateral movements during the minute.*`;
+                            instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, alternate sides during the work block.</p>`;
                         }
                         break;
 
@@ -739,35 +785,38 @@ ${emomTextBody}
                     case "INTERVAL_60_30":
                     case "INTERVAL_90_30":
                         // Define parameters based on format
-                        let workTime, restTime, numRoundsPerBlock, totalBlocks, description, pacingNote, formatLabel;
+                        let workTime, restTime, numRoundsPerBlock, totalBlocks, description, formatLabel, conciseFormatLabel, intervalFormatKey;
                         
                         switch (format) {
                             case "TABATA":
                                 workTime = 20; restTime = 10; numRoundsPerBlock = 8; totalBlocks = randItem([3, 4]);
-                                formatLabel = "TABATA (20s/10s)";
+                                formatLabel = "TABATA (20s/10s)"; conciseFormatLabel = "TABATA";
                                 description = "8 rounds of 20 seconds maximal effort work / 10 seconds rest.";
-                                pacingNote = "This is about maximal effort. The goal is to minimize the drop-off in rep count throughout the 8 rounds.";
+                                intervalFormatKey = "TABATA";
                                 break;
                             case "INTERVAL_30_30":
                                 workTime = 30; restTime = 30; numRoundsPerBlock = randItem([5, 6]); totalBlocks = randItem([2, 3]);
-                                formatLabel = "30/30 INTERVALS (30s/30s)";
+                                formatLabel = "30/30 INTERVALS (30s/30s)"; conciseFormatLabel = "30/30 Int";
                                 description = `${numRoundsPerBlock} rounds of 30 seconds work / 30 seconds rest.`;
-                                pacingNote = "This is a great balance of work and rest. Push hard for the 30 seconds, but ensure you recover enough in the rest period to maintain quality across all blocks.";
+                                intervalFormatKey = "INTERVAL_30_30";
                                 break;
                             case "INTERVAL_60_30":
                                 workTime = 60; restTime = 30; numRoundsPerBlock = randItem([4, 5]); totalBlocks = randItem([2, 3]);
-                                formatLabel = "60/30 INTERVALS (60s/30s)";
+                                formatLabel = "60/30 INTERVALS (60s/30s)"; conciseFormatLabel = "60/30 Int";
                                 description = `${numRoundsPerBlock} rounds of 60 seconds work / 30 seconds rest.`;
-                                pacingNote = "With a 1:2 rest/work ratio, maintaining intensity for the full minute is challenging. Break the movement up intelligently to avoid burning out early in the work period.";
+                                intervalFormatKey = "INTERVAL_60_30";
                                 break;
                             case "INTERVAL_90_30":
                                 workTime = 90; restTime = 30; numRoundsPerBlock = randItem([3, 4]); totalBlocks = randItem([2, 3]);
-                                formatLabel = "90/30 INTERVALS (90s/30s)";
+                                formatLabel = "90/30 INTERVALS (90s/30s)"; conciseFormatLabel = "90/30 Int";
                                 description = `${numRoundsPerBlock} rounds of 90 seconds work / 30 seconds rest.`;
-                                pacingNote = "This is a high-demand work interval. The focus must be on finding a steady, sustainable pace that allows you to complete the 90 seconds of work with good form, using the 30 seconds of rest to breathe and transition.";
+                                intervalFormatKey = "INTERVAL_90_30";
                                 break;
                         }
                         
+                        pacingNoteConcise = PACING_NOTE[intervalFormatKey];
+                        scalingNoteConcise = SCALING_NOTE_INTERVAL_CONCISE;
+
                         const blockTime = numRoundsPerBlock * (workTime + restTime) / 60;
                         // Calculate total time cap including transition/rest between blocks
                         timeCap = Math.ceil(blockTime * totalBlocks) + totalBlocks * randInt(1, 2);
@@ -780,9 +829,10 @@ ${emomTextBody}
                         
                         movements = getMovements(equipment, movesPerBlock * totalBlocks, false); // Get total movements needed
 
+                        // 1. Create the Movement List for copy
+                        let intervalBodyText = '';
                         let blockInstructions = '';
-                        let blockInstructionsText = '';
-                        
+
                         for (let i = 0; i < totalBlocks; i++) {
                             const movesInBlock = movements.slice(i * movesPerBlock, (i + 1) * movesPerBlock);
                             
@@ -799,10 +849,12 @@ ${emomTextBody}
                                 let name = m.name;
                                 if (isUnilateral(m)) {
                                     needsUnilateralNote = true;
-                                    name = name.replace(' (per side)', '').replace(' (per leg)', '') + " (Alternate Sides)";
+                                    name = name.replace(' (per side)', '').replace(' (per leg)', '');
                                 }
-                                return `  - ${name}`;
-                            }).join('\n');
+                                return name;
+                            }).join(' & ');
+
+                            intervalBodyText += `Block ${i + 1}: ${blockMovementsText}\n`;
 
                             blockInstructions += `
                                 <div class="p-4 bg-gray-800 rounded-lg space-y-2">
@@ -814,39 +866,45 @@ ${emomTextBody}
                                     </div>
                                 </div>
                             `;
-                            
-                            blockInstructionsText += `
-BLOCK ${i + 1}: (${description.replace(numRoundsPerBlock + ' rounds of', numRoundsPerBlock + 'x')})
-Movement(s) to Perform:
-${blockMovementsText}
-                            `.trim() + '\n\n';
                         }
 
                         goalText = `INTERVAL WORKOUT (${formatLabel}) - Total Time: Approx ${timeCap} Minutes`;
                         
-                        instructionsHtml = `
-                            <p class="font-bold text-xl mb-3">Complete all blocks in order. Rest 1-2 minutes completely between blocks.</p>
-                            <div class="space-y-3">${blockInstructions}</div>
-                            <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: ${pacingNote}</p>
-                            <p class="mt-2 text-sm text-gray-400">Use an external interval timer. Record the total number of reps completed for each block/movement (if applicable).</p>
-                            <p class="mt-4 text-sm text-blue-400 font-bold">SCALING: Choose a lower-impact or easier variation to maintain intensity for the full ${workTime}-second work period.</p>
-                        `;
+                        // 2. Final Assembly for CONCISE Copy
+                        const totalRounds = totalBlocks * numRoundsPerBlock;
+                        const blockCount = totalBlocks;
+                        const conciseHeader = format === "TABATA" 
+                            ? `TABATA ${totalRounds} Rds | ${blockCount} Blks`
+                            : `${conciseFormatLabel} ${numRoundsPerBlock} Rds x ${blockCount} Blks | ${workTime}s/${restTime}s`;
                         
-                        instructionsText = `
-WOD INSTRUCTIONS:
-${formatLabel} - Total Time: Approx ${timeCap} Minutes.
-Rest 1-2 minutes completely between blocks.
+                        const secondaryInstructionInterval = `Complete all blocks in order. Rest 1-2 minutes completely between blocks.`;
 
-${blockInstructionsText.trim()}
+                        currentWODText = `WOD | ${conciseHeader}
+PURPOSE: ${purposeText}
 
-- PACING: ${pacingNote}
-- SCALING: Choose a lower-impact or easier variation to maintain intensity for the full ${workTime}s work period.
-                        `.trim();
+${secondaryInstructionInterval}
 
+${intervalBodyText.trim()}
+
+--- COACHING NOTES ---
+PACING: ${pacingNoteConcise}
+SCALING: ${scalingNoteConcise}`;
+                        if (needsUnilateralNote) {
+                            currentWODText += `\n${UNILATERAL_NOTE_INTERVAL}`;
+                        }
+
+
+                        // 3. UI specific instructions
+                        instructionsHtml = `
+                            <p class="font-bold text-xl mb-3">${secondaryInstructionInterval}</p>
+                            <div class="space-y-3">${blockInstructions}</div>
+                            <p class="mt-4 text-sm text-yellow-400 font-bold">Pacing Notes: ${pacingNoteConcise}</p>
+                            <p class="mt-2 text-sm text-gray-400">Use an external interval timer. Record the total number of reps completed for each block/movement (if applicable).</p>
+                            <p class="mt-4 text-sm text-blue-400 font-bold">Scaling Notes: ${scalingNoteConcise}</p>
+                        `;
 
                         if (needsUnilateralNote) {
                             instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, alternate sides during the ${workTime}-second work period.</p>`;
-                            // Unilateral instruction already added to movement name in text version
                         }
 
                         break;
@@ -863,13 +921,11 @@ ${blockInstructionsText.trim()}
             
             // --- Update UI ---
             const displayedFormat = format.replace('LADDER 10-1', 'LADDER 10-1').replace('LADDER 20-2', 'LADDER 20-2').replace('INTERVAL_', '').replace('_', '/').replace('TABATA', 'TABATA');
+            
+            purposeDisplay.textContent = purposeText; // UI UPDATE
             formatDisplay.textContent = displayedFormat;
             goalDisplay.textContent = goalText;
             instructionsDiv.innerHTML = instructionsHtml;
-
-            // --- Set Copy Text (MANDATORY UPDATE) ---
-            currentWODText = `[COACH CHRIS WOD]\n\nFORMAT: ${displayedFormat}\nGOAL/STRUCTURE: ${goalText}\n\n${instructionsText}`;
-
 
             formDiv.classList.add('hidden');
             document.getElementById('wod-error').classList.add('hidden');
