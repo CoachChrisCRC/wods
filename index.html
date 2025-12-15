@@ -700,10 +700,11 @@ ${secondaryInstruction}
 ${instructionsText}
 
 --- COACHING NOTES ---
-PACING: ${pacingNoteConcise}
-SCALING: ${scalingNoteConcise}`;
+PACING: ${pacingNoteConcise}\n\nSCALING: ${scalingNoteConcise}`;
+
                         if (needsUnilateralNote) {
-                            currentWODText += `\n${UNILATERAL_NOTE_REP_ROUND}`;
+                            // Added double line break here
+                            currentWODText += `\n\n${UNILATERAL_NOTE_REP_ROUND}`;
                             // Add mandatory unilateral instruction if needed for HTML
                             instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, the reps listed are the TOTAL count (e.g., 20 reps = 10 per side/leg). Alternate sides as needed.</p>`;
                         }
@@ -758,10 +759,11 @@ ${secondaryInstructionEMOM}
 ${instructionsText}
 
 --- COACHING NOTES ---
-PACING: ${pacingNoteConcise}
-SCALING: ${scalingNoteConcise}`;
+PACING: ${pacingNoteConcise}\n\nSCALING: ${scalingNoteConcise}`;
+
                         if (needsUnilateralNote) {
-                            currentWODText += `\n${UNILATERAL_NOTE_EMOM}`;
+                            // Added double line break here
+                            currentWODText += `\n\n${UNILATERAL_NOTE_EMOM}`;
                         }
 
 
@@ -887,10 +889,11 @@ ${secondaryInstructionInterval}
 ${intervalBodyText.trim()}
 
 --- COACHING NOTES ---
-PACING: ${pacingNoteConcise}
-SCALING: ${scalingNoteConcise}`;
+PACING: ${pacingNoteConcise}\n\nSCALING: ${scalingNoteConcise}`;
+
                         if (needsUnilateralNote) {
-                            currentWODText += `\n${UNILATERAL_NOTE_INTERVAL}`;
+                            // Added double line break here
+                            currentWODText += `\n\n${UNILATERAL_NOTE_INTERVAL}`;
                         }
 
 
