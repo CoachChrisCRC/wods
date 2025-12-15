@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOD Generator - Coach Chris</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Base Imports for Aesthetics - Retaining original branding */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Oswald:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            min-height: 100vh; /* Ensure full viewport height */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .font-brand {
+            font-family: 'Oswald', sans-serif;
+        }
+
+        .tracking-ultra-wide {
+            letter-spacing: 0.15em;
+        }
+
+        /* Input styling for the dark theme */
+        input, select {
+            background-color: #111111;
+            border: 1px solid #333333;
+            color: #ffffff;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #ffffff;
+            box-shadow: 0 0 0 1px #ffffff;
+        }
+        
+        /* Utility class for button hover effect */
+        .btn-primary:hover {
+            background-color: #2e2e2e;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Custom modal styles */
+        .modal {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10B981; /* Green-500 */
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none;
+        }
+        .modal.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Branding -->
+    <header class="w-full max-w-md px-6 py-8 flex justify-between items-start">
+        <div class="flex flex-col select-none">
+            <h1 class="font-brand font-extrabold text-4xl leading-none tracking-wide text-white mb-1">COACH CHRIS</h1>
+            <h2 class="font-brand font-bold text-lg leading-none text-gray-400 mb-[2px]">CIRCULAR ROOTS COACHING</h2>
+            <h3 class="font-brand font-bold text-lg leading-none text-gray-600">TRAIN UNCNVNTNL</h3>
+        </div>
+        
+        <div class="text-white pt-1">
+            <i data-lucide="zap" class="w-8 h-8"></i>
+        </div>
+    </header>
+
+    <!-- Main WOD Generator Content -->
+    <main class="w-full max-w-md p-6 sm:p-8 flex-grow">
+        <!-- Retained original title and subtitle copy -->
+        <h2 class="font-brand text-4xl uppercase tracking-widest font-bold mb-4 text-center">WOD Generator</h2>
+        <p class="text-center text-sm text-gray-400 mb-8">Generate a quick 15-30 minute workout.</p>
+
+        <!-- WOD Input Form -->
+        <div id="wod-input-form" class="space-y-4">
+            <label class="block">
+                <span class="text-sm font-bold block mb-1">Equipment</span>
+                <select id="wod-equipment" class="w-full">
+                    <option value="combined">Kettlebell & Bodyweight (Combined)</option>
+                    <option value="kettlebell">Kettlebell Only</option>
+                    <option value="bodyweight">Bodyweight Only</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-sm font-bold block mb-1">Workout Format</span>
+                <select id="wod-format" class="w-full">
+                    <option value="random">Random Format</option>
+                    <option value="AMRAP">AMRAP (As Many Rounds As Possible)</option>
+                    <option value="EMOM">EMOM (Every Minute On the Minute)</option>
+                    <option value="FOR TIME">FOR TIME (Fixed Rounds)</option>
+                    <option value="CHIPPER">Chipper (High Rep)</option>
+                    <option value="LADDER 10-1">Descending Ladder (10-1)</option>
+                    <option value="LADDER 20-2">Descending Ladder (20-2)</option>
+                    <option value="TABATA">Timed Intervals (Tabata: 20s/10s)</option>
+                    <option value="INTERVAL_30_30">Timed Intervals (30s Work / 30s Rest)</option>
+                    <option value="INTERVAL_60_30">Timed Intervals (60s Work / 30s Rest)</option>
+                    <option value="INTERVAL_90_30">Timed Intervals (90s Work / 30s Rest)</option>
+                </select>
+            </label>
+            
+            <button onclick="generateWOD()" class="w-full mt-6 py-4 bg-white text-black text-xl font-bold uppercase rounded-sm hover:opacity-80 transition-opacity">
+                Generate WOD
+            </button>
+        </div>
+
+        <!-- WOD Result Display -->
+        <div id="wod-result" class="mt-8 pt-6 border-t border-gray-700 space-y-6 hidden">
+            <h3 class="text-xl font-bold uppercase tracking-wider mb-2">Your Workout of the Day:</h3>
+            
+            <div class="p-4 border border-white rounded-lg" id="wod-summary-container">
+                <p class="text-sm uppercase text-gray-400 mb-1">Format</p>
+                <p class="text-3xl font-brand font-bold" id="wod-format-display">AMRAP</p>
+                <p class="text-sm uppercase text-gray-400 mt-3 mb-1">Time Goal / Structure</p>
+                <p class="text-lg font-bold" id="wod-goal-display">20 Minute Time Cap</p>
+            </div>
+
+            <div class="space-y-4" id="wod-instructions">
+                <!-- Instructions will be inserted here -->
+            </div>
+            
+            <!-- NEW: Copy to Clipboard Button -->
+            <button onclick="copyWODToClipboard()" class="w-full flex items-center justify-center space-x-2 py-3 bg-gray-700 text-white text-base font-semibold uppercase rounded-md transition-all btn-primary">
+                <i data-lucide="clipboard" class="w-5 h-5"></i>
+                <span>Copy WOD to Clipboard</span>
+            </button>
+
+            <button onclick="resetWOD()" class="w-full py-3 text-sm font-bold uppercase tracking-wider opacity-60 hover:opacity-100 transition-opacity">
+                GENERATE NEW WOD
+            </button>
+        </div>
+        <p id="wod-error" class="text-red-500 text-sm mt-4 hidden text-center">
+            An error occurred during generation.
+        </p>
+    </main>
+    
+    <!-- Footer - Updated with Disclaimer and Dynamic Year -->
+    <footer class="p-10 bg-black text-neutral-400 border-t border-white/20 mt-auto w-full">
+        <div class="max-w-4xl mx-auto text-center">
+            <!-- Disclaimer (Updated Wording) -->
+            <p class="text-xs mb-6 leading-relaxed">
+                General Fitness Disclaimer: Always consult your medical professional or doctor before you begin any fitness regime or make changes to your diet. This site provides general information for educational purposes only and is not intended to diagnose or treat any medical condition. You engage in physical activity at your own risk.
+            </p>
+            
+            <!-- Copyright (Dynamic Year) -->
+            <p class="text-sm font-semibold text-white mb-2">
+                &copy; <span id="current-year">2025</span> COACH CHRIS | CIRCULAR ROOTS COACHING | TRAIN UNCNVNTNL. All rights reserved.
+            </p>
+            
+            <!-- Tagline -->
+            <p class="text-sm font-medium">
+                Fitter. Stronger. Better.
+            </p>
+        </div>
+    </footer>
+    
+    <!-- Custom Modal for Confirmation -->
+    <div id="copy-modal" class="modal">
+        WOD copied to clipboard!
+    </div>
+
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+        
+        // --- JS Helper Functions ---
+        const randItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        const isUnilateral = (m) => m.name.includes('(per side)') || m.name.includes('(per leg)');
+        const GREEN_ASTERISK = '<span class="text-green-400">*</span>';
+        
+        // Global variable to store the plain text WOD for copying
+        let currentWODText = "";
+
+        /**
+         * Shows a temporary confirmation modal.
+         */
+        function showCopyConfirmation() {
+            const modal = document.getElementById('copy-modal');
+            if (modal) {
+                modal.classList.add('show');
+                setTimeout(() => {
+                    modal.classList.remove('show');
+                }, 2000);
+            }
+        }
+        
+        /**
+         * Formats and copies the generated WOD to the clipboard.
+         */
+        function copyWODToClipboard() {
+            if (currentWODText) {
+                // Use document.execCommand('copy') as navigator.clipboard.writeText() 
+                // may not work due to iFrame restrictions.
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = currentWODText;
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                try {
+                    document.execCommand('copy');
+                    showCopyConfirmation();
+                } catch (err) {
+                    console.error('Failed to copy text:', err);
+                }
+                document.body.removeChild(tempTextarea);
+            }
+        }
+
+
+        // --- WOD MOVEMENT DATA ---
+        // Categories: L=Lower Body, U=Upper Body, C=Core/Conditioning
+        // Reps (standard) are for AMRAP, FOR TIME, CHIPPER, LADDER
+        // FastReps (tightened) are exclusively for EMOM.
+        const KB_MOVEMENTS = [
+            { name: "Kettlebell Swings (Russian)", reps: [15, 25], fastReps: [12, 20], category: 'C' }, 
+            { name: "Goblet Squats", reps: [10, 15], fastReps: [8, 12], category: 'L' },
+            { name: "Single-Arm Clean & Press (per side)", reps: [5, 10], fastReps: [4, 6], category: 'U' }, 
+            { name: "Kettlebell Thrusters", reps: [8, 12], fastReps: [6, 10], category: 'C' },
+            { name: "Kettlebell Snatch (per side)", reps: [8, 12], fastReps: [5, 8], category: 'C' }, 
+            { name: "Kettlebell Renegade Rows (per side)", reps: [10, 15], fastReps: [4, 8], category: 'U' }, 
+            { name: "Kettlebell Deadlifts", reps: [15, 25], fastReps: [12, 20], category: 'L' },
+        ];
+
+        const BW_MOVEMENTS = [
+            { name: "Air Squats", reps: [20, 30], fastReps: [15, 20], category: 'L' },
+            { name: "Push-ups (Standard)", reps: [10, 20], fastReps: [8, 12], category: 'U' }, 
+            { name: "Burpees", reps: [5, 12], fastReps: [4, 10], category: 'C' },
+            { name: "Walking Lunges (per leg)", reps: [10, 15], fastReps: [6, 10], category: 'L' }, 
+            { name: "V-Ups / Sit-ups", reps: [15, 25], fastReps: [12, 20], category: 'C' },
+            { name: "Mountain Climbers (per leg)", reps: [20, 30], fastReps: [15, 25], category: 'C' },
+            { name: "Plank Hold (seconds)", reps: [30, 60], fastReps: [20, 45], category: 'C' },
+        ];
+        
+        const WOD_FORMATS = ["AMRAP", "EMOM", "FOR TIME", "CHIPPER", "TABATA", "LADDER 10-1", "LADDER 20-2", "INTERVAL_30_30", "INTERVAL_60_30", "INTERVAL_90_30"];
+        
+        // --- SIMPLIFIED SCALING NOTES ---
+        // For rep-based workouts (AMRAP, FOR TIME, CHIPPER, LADDER)
+        const SCALING_NOTE_REP_ROUND = `SCALING: If you are approaching the time cap, reduce the number of reps or choose an easier variation of the movement to keep moving.`;
+        
+        // For timed workouts (EMOM, a slightly more prescriptive rule is needed)
+        const SCALING_NOTE_EMOM = `SCALING: If you cannot complete the work in 45 seconds, immediately reduce the reps or switch to an easier movement variation to ensure you earn rest time.`;
+
+
+        /**
+         * Calculates a logical, rounded rep count based on the movement type and required range.
+         * Ensures rep counts are clean numbers (multiples of 2, 5, or 15).
+         */
+        const getLogicalReps = (movementName, min, max, isChipper = false) => {
+            // 1. Handle Plank Hold Time Logic (nearest 15 seconds)
+            if (movementName.includes("Plank Hold")) {
+                let reps;
+                if (isChipper) {
+                    // Use a slightly higher range for chipper to ensure longer holds
+                    reps = randInt(40, 65);
+                } else {
+                    reps = randInt(min, max);
+                }
+                // Round to nearest 15s (ensuring minimum of 15s)
+                return Math.max(15, Math.round(reps / 15) * 15);
+            }
+            
+            // 2. Handle standard rep movements
+            let reps = randInt(min, max);
+            let roundingFactor = 5; // Default rounding for high-volume movements
+
+            // Fine-tune rounding for lower rep, strength-focused movements (multiples of 2)
+            if (movementName.includes("Clean & Press") || movementName.includes("Thrusters") || 
+                movementName.includes("Snatch") || movementName.includes("Burpees") ||
+                movementName.includes("Push-ups") || movementName.includes("Lunges") ||
+                movementName.includes("Renegade Rows")) {
+                roundingFactor = 2;
+            }
+            
+            // Round to the nearest factor
+            let finalReps = Math.round(reps / roundingFactor) * roundingFactor;
+
+            // Boundary check: ensure the result stays strictly within the original min/max limits
+            if (finalReps < min) {
+                finalReps = Math.ceil(min / roundingFactor) * roundingFactor;
+            } else if (finalReps > max) {
+                finalReps = Math.floor(max / roundingFactor) * roundingFactor;
+            }
+
+            // A final sanity check to ensure we don't return 1
+            return Math.max(1, finalReps);
+        };
+
+        /**
+         * Selects a specified number of unique movements based on the chosen equipment,
+         * ensuring a full-body balance (min 1 Lower and 1 Upper movement).
+         * @param {string} equipment - 'kettlebell', 'bodyweight', or 'combined'.
+         * @param {number} count - The desired number of movements.
+         * @param {boolean} filterTimeBased - If true, excludes time-based movements (Plank Hold).
+         * @returns {Array} An array of selected movement objects.
+         */
+        function getMovements(equipment, count, filterTimeBased = false) {
+            let allMoves = [];
+            
+            const bwFiltered = BW_MOVEMENTS.filter(m => !filterTimeBased || !m.name.includes("Plank Hold"));
+
+            if (equipment === 'kettlebell') {
+                allMoves = [...KB_MOVEMENTS];
+            } else if (equipment === 'bodyweight') {
+                allMoves = [...bwFiltered];
+            } else { // combined
+                allMoves = [...KB_MOVEMENTS, ...bwFiltered];
+            }
+            
+            // 1. Separate movements by category
+            let lowerMoves = allMoves.filter(m => m.category === 'L');
+            let upperMoves = allMoves.filter(m => m.category === 'U');
+            let coreCardioMoves = allMoves.filter(m => m.category === 'C');
+            
+            let selectedMoves = [];
+            let neededCount = count;
+
+            // 2. Enforce minimum balance (1 Lower, 1 Upper) if available
+            
+            // Select 1 Lower Body movement
+            if (lowerMoves.length > 0) {
+                const move = randItem(lowerMoves);
+                selectedMoves.push(move);
+                lowerMoves = lowerMoves.filter(m => m !== move);
+                neededCount--;
+            }
+
+            // Select 1 Upper Body movement
+            if (upperMoves.length > 0 && neededCount > 0) {
+                const move = randItem(upperMoves);
+                selectedMoves.push(move);
+                upperMoves = upperMoves.filter(m => m !== move);
+                neededCount--;
+            }
+
+            // 3. Fill remaining slots with a random mix
+            let remainingPool = [...lowerMoves, ...upperMoves, ...coreCardioMoves];
+            
+            // Shuffle the remaining pool
+            for (let i = remainingPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [remainingPool[i], remainingPool[j]] = [remainingPool[j], remainingPool[i]];
+            }
+
+            // Add the rest of the needed moves
+            selectedMoves = [...selectedMoves, ...remainingPool.slice(0, neededCount)];
+
+            // 4. Final shuffle to randomize the order in the WOD (important for sequencing)
+            for (let i = selectedMoves.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [selectedMoves[i], selectedMoves[j]] = [selectedMoves[j], selectedMoves[i]];
+            }
+            
+            return selectedMoves;
+        }
+
+        /**
+         * Selects movements specifically for ladder formats based on strict unilateral/bilateral requirements.
+         * @param {string} equipment - 'kettlebell', 'bodyweight', or 'combined'.
+         * @param {number} count - The desired number of movements.
+         * @param {boolean} isHighVolumeUnilateral - True for LADDER 20-2 (must have uni), False for LADDER 10-1 (must be bi).
+         * @returns {Array} An array of selected movement objects.
+         */
+        function getLadderMovements(equipment, count, isHighVolumeUnilateral) {
+            let allMoves = [...KB_MOVEMENTS, ...BW_MOVEMENTS]
+                .filter(m => !m.name.includes("Plank Hold")); // Exclude Plank from ladders
+                
+            // Filter by selected equipment
+            if (equipment === 'kettlebell') {
+                allMoves = allMoves.filter(m => KB_MOVEMENTS.includes(m));
+            } else if (equipment === 'bodyweight') {
+                allMoves = allMoves.filter(m => BW_MOVEMENTS.includes(m));
+            }
+            
+            let selectedMoves = [];
+            
+            if (isHighVolumeUnilateral) { 
+                // LADDER 20-2: Must contain at least one unilateral movement (High Volume)
+                const unilateralPool = allMoves.filter(isUnilateral);
+                
+                if (unilateralPool.length === 0) throw new Error("Ladder 20-2 requires equipment with unilateral movements.");
+
+                // 1. Select 1 mandatory unique unilateral move
+                const mandatoryUni = randItem(unilateralPool);
+                selectedMoves.push(mandatoryUni);
+
+                // 2. Fill remaining slots from the general pool
+                let remainingPool = allMoves.filter(m => m !== mandatoryUni);
+                let remainingNeeded = Math.max(0, count - 1); 
+                
+                // Ensure we don't try to select more than available
+                remainingNeeded = Math.min(remainingNeeded, remainingPool.length);
+
+                // Simple way to pick random unique items: shuffle and slice
+                for (let i = remainingPool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [remainingPool[i], remainingPool[j]] = [remainingPool[j], remainingPool[i]];
+                }
+                selectedMoves = [...selectedMoves, ...remainingPool.slice(0, remainingNeeded)];
+
+            } else { 
+                // LADDER 10-1: Must be bilateral only (Low Volume)
+                const bilateralPool = allMoves.filter(m => !isUnilateral(m));
+                if (bilateralPool.length < count) throw new Error("Ladder 10-1 requires equipment with enough bilateral movements.");
+                
+                let pool = [...bilateralPool];
+                
+                // Select 'count' unique bilateral moves
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[i], pool[j]];
+                }
+                selectedMoves = pool.slice(0, count);
+            }
+            
+            // Final shuffle to randomize the order in the WOD
+            for (let i = selectedMoves.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [selectedMoves[i], selectedMoves[j]] = [selectedMoves[j], selectedMoves[i]];
+            }
+
+            if (selectedMoves.length < 2) {
+                 throw new Error("Could not select a minimum of 2 movements for the ladder format.");
+            }
+            
+            return selectedMoves;
+        }
+
+        /**
+         * Generates and displays the Workout of the Day based on form inputs.
+         */
+        function generateWOD() {
+            const equipment = document.getElementById('wod-equipment').value;
+            let format = document.getElementById('wod-format').value;
+            const resultDiv = document.getElementById('wod-result');
+            const formDiv = document.getElementById('wod-input-form');
+            const formatDisplay = document.getElementById('wod-format-display');
+            const goalDisplay = document.getElementById('wod-goal-display');
+            const instructionsDiv = document.getElementById('wod-instructions');
+
+            // --- Select Format ---
+            if (format === 'random') {
+                // Exclude the new Ladders and Interval variations from random selection as they are specialized
+                const nonSpecializedFormats = WOD_FORMATS.filter(f => !f.startsWith("LADDER") && !f.startsWith("INTERVAL") && f !== "TABATA");
+                format = randItem(nonSpecializedFormats);
+            }
+
+            // --- Generate WOD based on format ---
+            let goalText = '';
+            let instructionsHtml = '';
+            let instructionsText = ''; // For clipboard copy
+            let movements;
+            needsUnilateralNote = false; 
+            let timeCap;
+
+            try {
+                switch (format) {
+                    case "AMRAP":
+                    case "FOR TIME":
+                    case "CHIPPER":
+                    case "LADDER 10-1":
+                    case "LADDER 20-2":
+                        // Rep/Round-based formats share similar logic and scaling advice
+                        
+                        // Setup movements and determine time cap (handled below for ladders)
+                        if (format.startsWith("LADDER")) {
+                            const repInterval = format === "LADDER 10-1" ? 1 : 2;
+                            const ladderStart = format === "LADDER 10-1" ? 10 : 20;
+                            const isHighVolumeUnilateral = format === "LADDER 20-2";
+                            const targetCount = isHighVolumeUnilateral ? randInt(2, 3) : randInt(3, 4);
+                            movements = getLadderMovements(equipment, targetCount, isHighVolumeUnilateral);
+                            timeCap = format === "LADDER 10-1" ? randItem([12, 15]) : randItem([18, 22]);
+                        } else {
+                            movements = getMovements(equipment, randInt(2, format === "FOR TIME" ? 5 : 4), false);
+                        }
+
+                        // Process movements for rep counts
+                        const processedMovesRepBased = movements.map((m, i) => {
+                            let finalReps;
+                            let name = m.name;
+                            let movementIsUnilateral = isUnilateral(m);
+
+                            let repRange = m.reps;
+                            if (format === "CHIPPER" && name.includes("Plank Hold")) {
+                                finalReps = getLogicalReps(name, repRange[0], repRange[1], true);
+                            } else {
+                                finalReps = getLogicalReps(name, repRange[0], repRange[1], false);
+                            }
+                            
+                            if (format === "CHIPPER" && !name.includes("Plank Hold")) {
+                                const repStart = randItem([100, 80, 60]);
+                                const repFactor = (i / movements.length) * 0.4; 
+                                let reps = repStart - Math.round(repStart * repFactor);
+                                finalReps = Math.round(reps / 5) * 5; 
+                                finalReps = Math.max(10, finalReps);
+                            }
+
+                            if (movementIsUnilateral && !name.includes("Plank Hold")) {
+                                finalReps *= 2;
+                                name = name.replace(' (per side)', '').replace(' (per leg)', '') + GREEN_ASTERISK;
+                            }
+                            
+                            // For text copy: remove HTML asterisk and put note at the bottom
+                            const textName = name.replace(GREEN_ASTERISK, ''); 
+
+                            return { name, finalReps, textName };
+                        });
+                        
+                        let instructionsHtmlBody = processedMovesRepBased.map(m => {
+                            return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${m.finalReps} x ${m.name}</div>`;
+                        }).join('\n');
+                        
+                        let instructionsTextBody = processedMovesRepBased.map(m => {
+                            // Use *[TOTAL REPS]* x *[MOVEMENT NAME]*
+                            if (isUnilateral(movements.find(move => move.name.includes(m.textName.trim())))) {
+                                needsUnilateralNote = true; // Set flag based on the original movement
+                                return `* ${m.finalReps} x ${m.textName} (Note: This is total reps, alternate sides.)`;
+                            }
+                            return `* ${m.finalReps} x ${m.textName}`;
+                        }).join('\n');
+
+
+                        if (format === "AMRAP") {
+                            const amrapTime = randItem([15, 18, 20]);
+                            timeCap = `${amrapTime} Minutes`;
+                            goalText = `AMRAP (As Many Rounds As Possible) - Time Cap: ${timeCap}`;
+                            
+                            instructionsHtml = instructionsHtmlBody;
+                            instructionsHtml += `
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: This is an endurance challenge. Choose a pace you can maintain for the full duration. Avoid burning out in the first 5 minutes.</p>
+                                <p class="mt-2 text-sm text-gray-400">Perform the sequence above. Focus on movement quality while maintaining high intensity.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                            `;
+                            
+                            instructionsText = `
+WOD INSTRUCTIONS:
+Perform the following movements in order. Complete As Many Rounds As Possible (AMRAP) in ${amrapTime} minutes.
+
+${instructionsTextBody}
+
+- PACING: This is an endurance challenge. Choose a pace you can maintain for the full duration. Avoid burning out in the first 5 minutes.
+- ${SCALING_NOTE_REP_ROUND}
+                            `.trim();
+                            
+                        } else if (format === "FOR TIME") {
+                            const numRounds = randItem([4, 5, 6]);
+                            timeCap = randItem([12, 15, 18]); 
+                            goalText = `FOR TIME: ${numRounds} Rounds (Time Cap: ${timeCap} Minutes)`;
+
+                            instructionsHtml = `
+                                <p class="font-bold text-xl mb-3">Complete ${numRounds} Rounds of:</p>
+                                <div class="space-y-2">${instructionsHtmlBody}</div>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: Aim for consistent, quick rounds. Break the movements into 2-3 manageable sets early on to avoid hitting a wall in the middle rounds.</p>
+                                <p class="mt-2 text-sm text-gray-400">Record your total time to completion. Break reps as needed. Maintain structural integrity.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                            `;
+                            
+                            instructionsText = `
+WOD INSTRUCTIONS:
+Complete ${numRounds} Rounds For Time (Time Cap: ${timeCap} Minutes).
+
+${instructionsTextBody}
+
+- PACING: Aim for consistent, quick rounds. Break the movements into 2-3 manageable sets early on.
+- ${SCALING_NOTE_REP_ROUND}
+                            `.trim();
+
+                        } else if (format === "CHIPPER") {
+                            timeCap = randItem([20, 25, 30]);
+                            goalText = `CHIPPER: For Time (Time Cap: ${timeCap} Minutes)`; 
+
+                            instructionsHtml = `
+                                <p class="font-bold text-xl mb-3">Complete all movements in the order listed. Reps must be completed before moving to the next exercise:</p>
+                                <div class="space-y-2">${instructionsHtmlBody}</div>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: This is a high-volume strength endurance workout. Visualize the total volume and break large numbers into 5-10 rep sets from the start. Prioritize good form over speed.</p>
+                                <p class="mt-2 text-sm text-red-400 font-bold">Time Cap: ${timeCap} Minutes. If you hit the cap, record your total reps completed.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                            `;
+                            
+                            instructionsText = `
+WOD INSTRUCTIONS:
+Complete all movements in the order listed, For Time (Chipper). Time Cap: ${timeCap} Minutes.
+
+${instructionsTextBody}
+
+- PACING: This is a high-volume workout. Break large numbers into small, manageable sets from the start (e.g., 5-10 reps per set).
+- ${SCALING_NOTE_REP_ROUND}
+                            `.trim();
+                        } else { // LADDERS
+                            const repInterval = format === "LADDER 10-1" ? 1 : 2;
+                            const ladderStart = format === "LADDER 10-1" ? 10 : 20;
+                            
+                            const roundsArray = Array.from({ length: ladderStart / repInterval }, (_, i) => ({
+                                repCount: ladderStart - (i * repInterval),
+                                roundIndex: i + 1
+                            })); 
+                            
+                            let roundsHtml = roundsArray.map(round => {
+                                const repCount = round.repCount;
+                                const roundIndex = round.roundIndex;
+                                
+                                // Use the standard look for the movement line: bg-gray-900, font-mono, text-lg
+                                const movesList = processedMovesRepBased.map(m => {
+                                    return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${repCount} x ${m.name}</div>`;
+                                }).join('');
+                            
+                                return `
+                                    <div class="p-4 bg-gray-800 rounded-lg space-y-2">
+                                        <h4 class="font-bold text-xl mb-1 text-white tracking-wider font-brand">ROUND ${roundIndex} (REPS: ${repCount})</h4>
+                                        <div class="space-y-1">
+                                            ${movesList}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('');
+
+                            goalText = `FOR TIME: Descending Ladder ${ladderStart}-${repInterval} (Time Cap: ${timeCap} Minutes)`;
+
+                            instructionsHtml = `
+                                <p class="font-bold text-xl mb-3">Complete the following rounds in order, descending from ${ladderStart} to ${repInterval}. You must complete all movements in a round before decreasing reps for the next round:</p>
+                                <div class="space-y-3">${roundsHtml}</div>
+                                <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: The initial rounds are the highest volume. Treat them like a FOR TIME workout, breaking reps early. The end rounds offer a psychological win as the volume rapidly decreases.</p>
+                                <p class="mt-2 text-sm text-gray-400">Record your total time to completion. If you hit the cap, record the round/reps completed.</p>
+                                <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_REP_ROUND}</p>
+                            `;
+                            
+                            let ladderTextRounds = roundsArray.map(round => {
+                                const repCount = round.repCount;
+                                const roundIndex = round.roundIndex;
+                                const movesTextList = processedMovesRepBased.map(m => {
+                                    return `    * ${repCount} x ${m.textName}`;
+                                }).join('\n');
+                                return `ROUND ${roundIndex} (REPS: ${repCount}):\n${movesTextList}`;
+                            }).join('\n\n');
+                            
+                            instructionsText = `
+WOD INSTRUCTIONS:
+Complete the Descending Ladder ${ladderStart}-${repInterval} For Time (Time Cap: ${timeCap} Minutes).
+
+Complete the following rounds in order:
+
+${ladderTextRounds}
+
+- PACING: Treat initial, high-rep rounds like a FOR TIME workout, breaking reps early.
+- ${SCALING_NOTE_REP_ROUND}
+                            `.trim();
+                        }
+                        
+                        // Add mandatory unilateral instruction if needed for HTML
+                        if (needsUnilateralNote) {
+                            instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, the reps listed are the TOTAL count (e.g., 20 reps = 10 per side/leg). Alternate sides as needed.</p>`;
+                        }
+                        // Add mandatory unilateral instruction if needed for TEXT
+                        if (instructionsText.includes('(Note: This is total reps, alternate sides.)')) {
+                             instructionsText += `\n\n*UNILATERAL KEY: For movements where a total rep count is listed, please alternate sides (e.g., 20 reps = 10 per side/leg).*`;
+                        }
+                        break;
+
+                    case "EMOM":
+                        movements = getMovements(equipment, randInt(2, 4), false);
+                        timeCap = randItem([16, 20, 24]);
+                        goalText = `${timeCap} Minute EMOM (Every Minute On the Minute) - Time Cap: ${timeCap} Minutes`;
+
+                        const processedMovesEmom = movements.map((m, i) => {
+                            let finalReps;
+                            let name = m.name;
+                            let movementIsUnilateral = isUnilateral(m);
+                            
+                            finalReps = getLogicalReps(name, m.fastReps[0], m.fastReps[1], false);
+                            
+                            if (movementIsUnilateral && !name.includes("Plank Hold")) {
+                                needsUnilateralNote = true;
+                                finalReps *= 2;
+                                name = name.replace(' (per side)', '').replace(' (per leg)', '') + GREEN_ASTERISK;
+                            }
+                            
+                            // For text copy: remove HTML asterisk
+                            const textName = name.replace(GREEN_ASTERISK, ''); 
+
+                            const minute = (i % movements.length) + 1;
+                            const minuteType = (movements.length > 1) ? `Minute ${minute}` : 'Every Minute';
+                            
+                            return { name, finalReps, minuteType, textName };
+                        });
+
+
+                        instructionsHtml = processedMovesEmom.map(m => {
+                            return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${m.minuteType}: ${m.finalReps} x ${m.name}</div>`;
+                        }).join('');
+                        instructionsHtml += `
+                            <p class="mt-4 text-sm text-yellow-400 font-bold">CRITICAL PACE NOTE: The goal is to complete the reps in 35-45 seconds, leaving time to recover before the next minute starts. If you cannot maintain this, scale the reps down.</p>
+                            <p class="mt-2 text-sm text-gray-400">Perform the designated movement in the minute. Rest for the remainder of the minute before the next task begins. Repeat pattern for ${timeCap} minutes.</p>
+                            <p class="mt-4 text-sm text-blue-400 font-bold">${SCALING_NOTE_EMOM}</p>
+                        `;
+                        
+                        let emomTextBody = processedMovesEmom.map(m => {
+                            return `${m.minuteType}: ${m.finalReps} x ${m.textName}`;
+                        }).join('\n');
+                        
+                        instructionsText = `
+WOD INSTRUCTIONS:
+${timeCap} Minute EMOM (Every Minute On the Minute).
+
+${emomTextBody}
+
+- CRITICAL PACE NOTE: Complete the reps in 35-45 seconds, leaving time to recover before the next minute.
+- ${SCALING_NOTE_EMOM}
+                        `.trim();
+
+                        if (needsUnilateralNote) {
+                            instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, the reps listed are the TOTAL count (e.g., 20 reps = 10 per side/leg). Alternate sides as needed.</p>`;
+                            instructionsText += `\n\n*UNILATERAL KEY: Alternate sides/legs for unilateral movements during the minute.*`;
+                        }
+                        break;
+
+                    case "TABATA":
+                    case "INTERVAL_30_30":
+                    case "INTERVAL_60_30":
+                    case "INTERVAL_90_30":
+                        // Define parameters based on format
+                        let workTime, restTime, numRoundsPerBlock, totalBlocks, description, pacingNote, formatLabel;
+                        
+                        switch (format) {
+                            case "TABATA":
+                                workTime = 20; restTime = 10; numRoundsPerBlock = 8; totalBlocks = randItem([3, 4]);
+                                formatLabel = "TABATA (20s/10s)";
+                                description = "8 rounds of 20 seconds maximal effort work / 10 seconds rest.";
+                                pacingNote = "This is about maximal effort. The goal is to minimize the drop-off in rep count throughout the 8 rounds.";
+                                break;
+                            case "INTERVAL_30_30":
+                                workTime = 30; restTime = 30; numRoundsPerBlock = randItem([5, 6]); totalBlocks = randItem([2, 3]);
+                                formatLabel = "30/30 INTERVALS (30s/30s)";
+                                description = `${numRoundsPerBlock} rounds of 30 seconds work / 30 seconds rest.`;
+                                pacingNote = "This is a great balance of work and rest. Push hard for the 30 seconds, but ensure you recover enough in the rest period to maintain quality across all blocks.";
+                                break;
+                            case "INTERVAL_60_30":
+                                workTime = 60; restTime = 30; numRoundsPerBlock = randItem([4, 5]); totalBlocks = randItem([2, 3]);
+                                formatLabel = "60/30 INTERVALS (60s/30s)";
+                                description = `${numRoundsPerBlock} rounds of 60 seconds work / 30 seconds rest.`;
+                                pacingNote = "With a 1:2 rest/work ratio, maintaining intensity for the full minute is challenging. Break the movement up intelligently to avoid burning out early in the work period.";
+                                break;
+                            case "INTERVAL_90_30":
+                                workTime = 90; restTime = 30; numRoundsPerBlock = randItem([3, 4]); totalBlocks = randItem([2, 3]);
+                                formatLabel = "90/30 INTERVALS (90s/30s)";
+                                description = `${numRoundsPerBlock} rounds of 90 seconds work / 30 seconds rest.`;
+                                pacingNote = "This is a high-demand work interval. The focus must be on finding a steady, sustainable pace that allows you to complete the 90 seconds of work with good form, using the 30 seconds of rest to breathe and transition.";
+                                break;
+                        }
+                        
+                        const blockTime = numRoundsPerBlock * (workTime + restTime) / 60;
+                        // Calculate total time cap including transition/rest between blocks
+                        timeCap = Math.ceil(blockTime * totalBlocks) + totalBlocks * randInt(1, 2);
+
+                        // 1 or 2 movements per block depending on total blocks/work time
+                        let movesPerBlock = 1;
+                        if (format === "TABATA" || format === "INTERVAL_30_30") {
+                            movesPerBlock = totalBlocks === 2 ? 2 : 1;
+                        }
+                        
+                        movements = getMovements(equipment, movesPerBlock * totalBlocks, false); // Get total movements needed
+
+                        let blockInstructions = '';
+                        let blockInstructionsText = '';
+                        
+                        for (let i = 0; i < totalBlocks; i++) {
+                            const movesInBlock = movements.slice(i * movesPerBlock, (i + 1) * movesPerBlock);
+                            
+                            let blockMovementsHtml = movesInBlock.map(m => {
+                                let name = m.name;
+                                if (isUnilateral(m)) {
+                                    name = name.replace(' (per side)', '').replace(' (per leg)', '') + GREEN_ASTERISK;
+                                    needsUnilateralNote = true;
+                                }
+                                return `<div class="p-2 bg-gray-900 rounded-md font-mono text-lg">${name}</div>`;
+                            }).join('');
+                            
+                            let blockMovementsText = movesInBlock.map(m => {
+                                let name = m.name;
+                                if (isUnilateral(m)) {
+                                    needsUnilateralNote = true;
+                                    name = name.replace(' (per side)', '').replace(' (per leg)', '') + " (Alternate Sides)";
+                                }
+                                return `  - ${name}`;
+                            }).join('\n');
+
+                            blockInstructions += `
+                                <div class="p-4 bg-gray-800 rounded-lg space-y-2">
+                                    <h4 class="font-bold text-xl mb-1 text-white tracking-wider font-brand">BLOCK ${i + 1}</h4>
+                                    <p class="text-sm text-gray-300 mb-2">${description}</p>
+                                    <p class="font-mono text-lg font-bold uppercase text-gray-400">Movement(s) to Perform:</p>
+                                    <div class="space-y-1">
+                                        ${blockMovementsHtml}
+                                    </div>
+                                </div>
+                            `;
+                            
+                            blockInstructionsText += `
+BLOCK ${i + 1}: (${description.replace(numRoundsPerBlock + ' rounds of', numRoundsPerBlock + 'x')})
+Movement(s) to Perform:
+${blockMovementsText}
+                            `.trim() + '\n\n';
+                        }
+
+                        goalText = `INTERVAL WORKOUT (${formatLabel}) - Total Time: Approx ${timeCap} Minutes`;
+                        
+                        instructionsHtml = `
+                            <p class="font-bold text-xl mb-3">Complete all blocks in order. Rest 1-2 minutes completely between blocks.</p>
+                            <div class="space-y-3">${blockInstructions}</div>
+                            <p class="mt-4 text-sm text-yellow-400 font-bold">PACING: ${pacingNote}</p>
+                            <p class="mt-2 text-sm text-gray-400">Use an external interval timer. Record the total number of reps completed for each block/movement (if applicable).</p>
+                            <p class="mt-4 text-sm text-blue-400 font-bold">SCALING: Choose a lower-impact or easier variation to maintain intensity for the full ${workTime}-second work period.</p>
+                        `;
+                        
+                        instructionsText = `
+WOD INSTRUCTIONS:
+${formatLabel} - Total Time: Approx ${timeCap} Minutes.
+Rest 1-2 minutes completely between blocks.
+
+${blockInstructionsText.trim()}
+
+- PACING: ${pacingNote}
+- SCALING: Choose a lower-impact or easier variation to maintain intensity for the full ${workTime}s work period.
+                        `.trim();
+
+
+                        if (needsUnilateralNote) {
+                            instructionsHtml += `<p class="mt-4 text-sm text-green-400 font-bold">UNILATERAL KEY ${GREEN_ASTERISK}: For movements marked with an asterisk, alternate sides during the ${workTime}-second work period.</p>`;
+                            // Unilateral instruction already added to movement name in text version
+                        }
+
+                        break;
+
+                    default:
+                        throw new Error("Invalid format.");
+                }
+            } catch(e) {
+                console.error("WOD Generation Error:", e);
+                document.getElementById('wod-error').textContent = `WOD Generation Error: ${e.message}. Please try a different selection.`;
+                document.getElementById('wod-error').classList.remove('hidden');
+                return;
+            }
+            
+            // --- Update UI ---
+            const displayedFormat = format.replace('LADDER 10-1', 'LADDER 10-1').replace('LADDER 20-2', 'LADDER 20-2').replace('INTERVAL_', '').replace('_', '/').replace('TABATA', 'TABATA');
+            formatDisplay.textContent = displayedFormat;
+            goalDisplay.textContent = goalText;
+            instructionsDiv.innerHTML = instructionsHtml;
+
+            // --- Set Copy Text (MANDATORY UPDATE) ---
+            currentWODText = `[COACH CHRIS WOD]\n\nFORMAT: ${displayedFormat}\nGOAL/STRUCTURE: ${goalText}\n\n${instructionsText}`;
+
+
+            formDiv.classList.add('hidden');
+            document.getElementById('wod-error').classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+        }
+        
+        /**
+         * Resets the UI to show the input form and updates the footer year.
+         */
+        function resetWOD() {
+            document.getElementById('wod-result').classList.add('hidden'); 
+            document.getElementById('wod-input-form').classList.remove('hidden');
+            document.getElementById('wod-error').classList.add('hidden');
+            currentWODText = ""; // Clear clipboard text on reset
+        }
+
+        // Initialize on load (ensure the display is clean and set the dynamic year)
+        window.onload = () => {
+             resetWOD();
+             
+             // Set dynamic copyright year (New Logic)
+             const yearSpan = document.getElementById('current-year');
+             if (yearSpan) {
+                 yearSpan.textContent = new Date().getFullYear();
+             }
+             // Re-initialize Lucide icons if they were not created earlier due to async nature
+             lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
+
